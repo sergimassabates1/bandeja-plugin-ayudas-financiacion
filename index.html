@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caza Ayudas</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;padding:16px 18px 40px;background:var(--panel);color:var(--text);font:13px/1.45 var(--font)}
+main{max-width:900px;margin:0 auto}
+h1{font-size:14px;font-weight:600;margin:0}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+button,select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:32px;padding:5px 10px}
+button{cursor:pointer}
+button:hover,select:hover{background:var(--hover)}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:500}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.filtros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 8px}
+.filtros label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.filtros select{width:100%;font-size:13px}
+.linea{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.linea button{font-size:12px;min-height:28px;padding:3px 9px}
+button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+ul{list-style:none;margin:0;padding:0}
+.item{border-bottom:1px solid var(--line)}
+.fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px) minmax(0,170px) 14px;gap:14px;align-items:center;width:100%;min-height:56px;padding:9px 6px;border:0;border-radius:0;text-align:left}
+.fila b{display:block;font-size:14px;font-weight:600}
+.fila small{display:block;color:var(--muted);font-size:12px}
+.importe{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere}
+.plazo{font-size:12px;display:flex;gap:7px;align-items:baseline}
+.plazo i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.plazo.si i{background:var(--ok)}
+.plazo.pronto i{background:var(--urgent)}
+.galon{justify-self:center;color:var(--muted);transition:transform .15s}
+[aria-expanded="true"] .galon{transform:rotate(90deg)}
+.ficha{background:var(--hover);border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.ficha h2{font-size:12px;font-weight:600;margin:0 0 3px}
+.ficha p{margin:0 0 10px}
+.ficha ul{list-style:disc;padding-left:17px;margin:0 0 10px}
+.enlace{font-family:var(--mono);font-size:12px;overflow-wrap:anywhere;user-select:all}
+.acc{display:flex;flex-wrap:wrap;gap:8px}
+.nota{color:var(--muted);font-size:12px;margin:12px 0 0}
+.aviso{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0 0}
+#estado{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);margin:0;padding:8px 12px;background:var(--panel);border:1px solid var(--accent);border-radius:12px;font-size:13px}
+#estado:empty{border:0;padding:0}
+@media (prefers-reduced-motion:reduce){.galon{transition:none}}
+@media (max-width:640px){
+body{padding:12px 14px 30px}
+.filtros{grid-template-columns:repeat(2,minmax(0,1fr))}
+.filtros select{font-size:16px}
+button,select{min-height:38px}
+.cab .pri{width:100%}
+.fila{grid-template-columns:minmax(0,1fr) 14px;gap:3px 10px}
+.fila>*{grid-column:1}
+.fila .galon{grid-column:2;grid-row:1}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="cab">
+    <h1>Caza Ayudas</h1>
+    <button class="pri" id="hoy" type="button">Buscar convocatorias de hoy</button>
+  </div>
+  <div class="filtros">
+    <label>Soy<select id="soy"></select></label>
+    <label>Estoy en<select id="donde"></select></label>
+    <label>Lo quiero para<select id="tema"></select></label>
+    <label>De<select id="de"></select></label>
+  </div>
+  <p id="estado" role="status"></p>
+  <div class="linea"><span id="cuantas" role="status"></span><button id="guardadas" type="button" aria-pressed="false">Solo guardadas</button></div>
+  <p class="aviso" id="sinleer" hidden>No se pudieron cargar tu elección y tus guardadas, así que no se guardará ningún cambio. <button type="button" id="releer">Reintentar</button></p>
+  <ul id="lista"></ul>
+  <p class="aviso" id="falta" hidden></p>
+  <p class="nota" id="pie"></p>
+</main>
+<script type="application/json" id="datos">[
+{"id": "tarifa-plana-autonomos", "nombre": "Tarifa plana: cuota reducida para nuevos autónomos", "organismo": "Seguridad Social", "ambito": "estatal", "tipo": "cuota", "para": ["idea", "autonomo"], "temas": ["empezar"], "importe": "80 € al mes (cuota reducida fijada para 2027)", "plazo": {"estado": "permanente", "hasta": null, "nota": "Se pide al darse de alta como autónomo"}, "que_da": "Cuota reducida de autónomos durante 12 meses; se puede ampliar otros 12 si ganas menos del salario mínimo.", "requisitos": ["Alta inicial o no haber sido autónomo en los 2 años anteriores", "Son 3 años si ya disfrutaste antes de esta rebaja", "Para la ampliación, prever ingresos netos por debajo del salario mínimo"], "ojo": "Pídela en el alta. Se suma un recargo para pensiones (MEI). Confirma los 80 €: el decreto de 2027 necesita el visto bueno del Congreso.", "url": "https://portal.seg-social.gob.es/wps/portal/importass/importass/Colectivos/trabajo+autonomo/guia", "comprobado": "2026-12-22"},
+{"id": "paro-pago-unico", "nombre": "Capitalizar el paro (cobrarlo de una vez para emprender)", "organismo": "Servicio Público de Empleo Estatal (SEPE)", "ambito": "estatal", "tipo": "subvencion", "para": ["idea"], "temas": ["empezar"], "importe": "Hasta el 100 % del paro pendiente, menos intereses", "plazo": {"estado": "permanente", "hasta": null, "nota": "Se solicita antes de empezar la actividad"}, "que_da": "Cobras de golpe el paro que te queda para invertirlo en tu actividad como autónomo o en el capital de una sociedad.", "requisitos": ["Cobrar paro contributivo y tener al menos 3 mensualidades pendientes", "No haber usado el pago único en los 4 años anteriores", "Empezar la actividad en el plazo de un mes desde que se concede"], "ojo": "Si te das de alta como autónomo antes de pedirlo, te lo deniegan.", "url": "https://sepe.es/HomeSepe/autonomos/prestaciones-para-emprendedores-y-autonomos/capitaliza-tu-prestacion", "comprobado": "2026-12-22"},
+{"id": "paro-compatible-autonomo", "nombre": "Compatibilizar el paro con el alta de autónomo", "organismo": "Servicio Público de Empleo Estatal (SEPE)", "ambito": "estatal", "tipo": "subvencion", "para": ["idea", "autonomo"], "temas": ["empezar"], "importe": "100 % de la prestación, hasta 270 días", "plazo": {"estado": "permanente", "hasta": null, "nota": "15 días desde el inicio de la actividad, sin prórroga"}, "que_da": "Sigues cobrando el paro cada mes mientras arrancas como autónomo.", "requisitos": ["Cobrar paro contributivo y darte de alta como autónomo", "Tu último empleo no puede haber sido por cuenta propia", "No haber usado este derecho ni el pago único en los 24 meses anteriores"], "ojo": "No vale si te das de alta para ser socio de una sociedad mercantil.", "url": "https://sepe.es/HomeSepe/Personas/distributiva-prestaciones/estoy-cobrando-el-paro-y/trabajo-como-autonomo", "comprobado": "2026-12-22"},
+{"id": "enisa-startups-pymes", "nombre": "Préstamo participativo para startups y pymes", "organismo": "ENISA (Empresa Nacional de Innovación)", "ambito": "estatal", "tipo": "prestamo", "para": ["startup", "pyme"], "temas": ["empezar", "crecer", "innovar"], "importe": "De 25.000 a 1.500.000 €, sin garantías", "plazo": {"estado": "abierta", "hasta": null, "nota": "La ficha no publica fecha de cierre; confirma que admite solicitudes"}, "que_da": "Préstamo sin avales, a devolver en hasta 7 años (hasta 2 sin pagar capital), con parte del interés ligada a tus resultados.", "requisitos": ["Empresa constituida en España, pyme y con modelo de negocio innovador", "Fondos propios al menos iguales al préstamo que pides", "Cuentas depositadas y al corriente con Hacienda y Seguridad Social"], "ojo": "Tienes que haber puesto tanto dinero propio como pides; por encima de 300.000 € exigen cuentas auditadas.", "url": "https://www.enisa.es/servicios/financiacion/startups-y-pymes/", "comprobado": "2026-12-22"},
+{"id": "ley-startups-certificacion", "nombre": "Certificado de startup: ventajas fiscales de la Ley de Startups", "organismo": "ENISA y Agencia Tributaria", "ambito": "estatal", "tipo": "fiscal", "para": ["startup"], "temas": ["empezar", "crecer", "innovar"], "importe": "Impuesto de Sociedades al 15 % hasta 4 años", "plazo": {"estado": "permanente", "hasta": null, "nota": "La certificación es gratuita y se pide a ENISA"}, "que_da": "Tipo reducido del 15 % el primer año con beneficios y los tres siguientes, y aplazamiento del impuesto de los dos primeros.", "requisitos": ["Sociedad o cooperativa de menos de 5 años (7 en algunos sectores)", "Proyecto innovador y escalable, sin haber repartido dividendos", "60 % de la plantilla con contrato laboral en España"], "ojo": "Se pierde al superar 10 millones de facturación o al cumplir el plazo de 5 o 7 años.", "url": "https://www.enisa.es/servicios/certificacion/ley-de-startups", "comprobado": "2026-12-22"},
+{"id": "deduccion-idi", "nombre": "Deducción por investigación, desarrollo e innovación (I+D+i)", "organismo": "Agencia Tributaria", "ambito": "estatal", "tipo": "fiscal", "para": ["startup", "pyme"], "temas": ["innovar", "digitalizar"], "importe": "I+D: 25 % del gasto (42 % el exceso); innovación: 12-15 %", "plazo": {"estado": "permanente", "hasta": null, "nota": "Se aplica en el Impuesto de Sociedades"}, "que_da": "Restas del impuesto parte de lo que gastas en investigar, desarrollar o innovar, incluido cierto software avanzado.", "requisitos": ["Gastos identificados por proyecto", "Las subvenciones recibidas se restan de la base de la deducción", "El mantenimiento y las actualizaciones menores de software no cuentan"], "ojo": "Sin beneficios se puede pedir el abono en efectivo, con un 20 % de descuento y condiciones.", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2014-12328", "comprobado": "2026-12-22"},
+{"id": "sociedades-nueva-creacion", "nombre": "Impuesto de Sociedades al 15 % para empresas nuevas", "organismo": "Agencia Tributaria", "ambito": "estatal", "tipo": "fiscal", "para": ["startup", "pyme"], "temas": ["empezar"], "importe": "Tipo del 15 % durante dos ejercicios", "plazo": {"estado": "permanente", "hasta": null, "nota": "Primer año con beneficios y el siguiente"}, "que_da": "Las sociedades de nueva creación pagan un tipo reducido en sus dos primeros ejercicios con base positiva.", "requisitos": ["Sociedad nueva con actividad económica", "La actividad no puede venir traspasada de personas o empresas vinculadas", "No formar parte de un grupo ni ser sociedad patrimonial"], "ojo": "No vale si un socio con más del 50 % ejercía esa misma actividad como persona física el año anterior.", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2014-12328#a29", "comprobado": "2026-12-22"},
+{"id": "irpf-inicio-actividad", "nombre": "Rebaja del 20 % en IRPF al iniciar una actividad", "organismo": "Agencia Tributaria", "ambito": "estatal", "tipo": "fiscal", "para": ["autonomo"], "temas": ["empezar"], "importe": "20 % del rendimiento (sobre un máximo de 100.000 €)", "plazo": {"estado": "permanente", "hasta": null, "nota": "Primer año con beneficio y el siguiente"}, "que_da": "Reduces un 20 % el beneficio de tu actividad que tributa en el IRPF los dos primeros años en positivo.", "requisitos": ["Estimación directa (calcular con ingresos y gastos reales)", "No haber ejercido actividad económica el año anterior"], "ojo": "Se pierde el año en que más de la mitad de tus ingresos vengan de quien te pagaba un sueldo el año anterior.", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764#a32", "comprobado": "2026-12-22"},
+{"id": "deduccion-inversor-startup", "nombre": "Deducción para quien invierte en tu empresa nueva", "organismo": "Agencia Tributaria", "ambito": "estatal", "tipo": "fiscal", "para": ["startup", "pyme"], "temas": ["empezar", "crecer"], "importe": "50 % de lo invertido, con base máxima de 100.000 € al año", "plazo": {"estado": "permanente", "hasta": null, "nota": "Deducción en el IRPF del inversor"}, "que_da": "Tu inversor particular deduce la mitad de lo que aporta a tu sociedad, lo que facilita cerrar una ronda.", "requisitos": ["Sociedad anónima o limitada no cotizada, con fondos propios de hasta 400.000 €", "Entrar en la constitución o en los 5 años siguientes (7 si es empresa emergente)", "Mantener las participaciones más de 3 y menos de 12 años"], "ojo": "El inversor y su familia no pueden superar el 40 %, salvo que sea fundador de una empresa emergente.", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764#a68", "comprobado": "2026-12-22"},
+{"id": "patent-box", "nombre": "Patent box: rebaja fiscal por explotar tus patentes o software", "organismo": "Agencia Tributaria", "ambito": "estatal", "tipo": "fiscal", "para": ["startup", "pyme"], "temas": ["innovar", "marca"], "importe": "Reducción de hasta el 60 % de esa renta", "plazo": {"estado": "permanente", "hasta": null, "nota": "Se aplica en el Impuesto de Sociedades"}, "que_da": "Reduce la parte que tributa de lo que ingresas por ceder patentes, modelos, diseños o software avanzado registrado.", "requisitos": ["Activo nacido de investigación, desarrollo o innovación", "El software debe ser avanzado y estar registrado", "El porcentaje depende de cuánto del desarrollo hiciste tú"], "ojo": "Las marcas no dan derecho a esta rebaja.", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2014-12328#a23", "comprobado": "2026-12-22"},
+{"id": "bonificacion-contratar-parados", "nombre": "Bonificación por contratar a parados de larga duración", "organismo": "Seguridad Social y SEPE", "ambito": "estatal", "tipo": "cuota", "para": ["autonomo", "startup", "pyme"], "temas": ["contratar"], "importe": "110 €/mes (128 € mujeres o 45+) durante 3 años", "plazo": {"estado": "permanente", "hasta": null, "nota": "Se aplica al hacer el contrato indefinido"}, "que_da": "Pagas menos Seguridad Social al contratar de forma indefinida a alguien que lleva tiempo en paro.", "requisitos": ["Contrato indefinido", "Persona inscrita como desempleada 12 de los últimos 18 meses", "Mantener a la persona en alta al menos 3 años"], "ojo": "Si no la mantienes los 3 años exigidos, incumples la condición de la bonificación.", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2023-625", "comprobado": "2026-12-22"},
+{"id": "kit-digital", "nombre": "Kit Digital (bonos para digitalizar pymes y autónomos)", "organismo": "Red.es", "ambito": "estatal", "tipo": "subvencion", "para": ["autonomo", "pyme"], "temas": ["digitalizar"], "importe": "Sin bonos disponibles", "plazo": {"estado": "cerrada", "hasta": "2025-10-31", "nota": "Red.es cerró las últimas convocatorias; sin sucesora confirmada"}, "que_da": "Programa de bonos para soluciones digitales, ya cerrado a nuevas solicitudes.", "requisitos": ["Iba dirigido a pymes, microempresas y autónomos"], "ojo": "Desconfía de quien te ofrezca hoy solicitar un bono nuevo: no hay convocatoria abierta.", "url": "https://www.red.es/es/actualidad/noticias/kit-digital-cierra-las-dos-ultimas-convocatorias-que-quedaban-abiertas-tras-mas", "comprobado": "2026-12-22"},
+{"id": "cdti-proyectos-id", "nombre": "Préstamos CDTI para proyectos de I+D", "organismo": "CDTI (Centro para el Desarrollo Tecnológico y la Innovación)", "ambito": "estatal", "tipo": "prestamo", "para": ["startup", "pyme"], "temas": ["innovar"], "importe": "Hasta el 85 % del proyecto; mínimo 175.000 €", "plazo": {"estado": "permanente", "hasta": null, "nota": "Convocatoria abierta de forma continua"}, "que_da": "Préstamo con una parte que no se devuelve para proyectos de investigación y desarrollo de 12 a 36 meses.", "requisitos": ["Empresa con presupuesto de al menos 175.000 € por proyecto", "Financiar con recursos propios al menos el 15 %"], "ojo": "La parte que no se devuelve depende de los fondos disponibles.", "url": "https://www.cdti.es/sites/default/files/2026-09/1._proyectos_de_id_2026_07_0.pdf", "comprobado": "2026-12-22"},
+{"id": "cdti-innovacion-lic", "nombre": "Línea Directa de Innovación del CDTI", "organismo": "CDTI (Centro para el Desarrollo Tecnológico y la Innovación)", "ambito": "estatal", "tipo": "prestamo", "para": ["startup", "pyme"], "temas": ["innovar", "crecer"], "importe": "Proyectos de 175.000 € a 6 M€; financia el 75-85 %", "plazo": {"estado": "permanente", "hasta": null, "nota": "Se puede solicitar todo el año"}, "que_da": "Préstamo para incorporar o adaptar tecnología, con una parte no reembolsable del 7 al 10 % según los fondos.", "requisitos": ["Sociedad con domicilio fiscal en España que desarrolle aquí el proyecto", "Proyecto de 9 a 24 meses", "Aportar el resto con recursos propios o financiación sin ayudas públicas"], "ojo": "Está sujeta al tope europeo de ayudas pequeñas: 300.000 € de ayuda en tres años; los gastos anteriores a la solicitud no cuentan.", "url": "https://www.cdti.es/sites/default/files/2026-02/3.lic_2026_02.pdf", "comprobado": "2026-12-22"},
+{"id": "neotec", "nombre": "NEOTEC: subvención a pequeñas empresas tecnológicas", "organismo": "CDTI (Centro para el Desarrollo Tecnológico y la Innovación)", "ambito": "estatal", "tipo": "subvencion", "para": ["startup"], "temas": ["empezar", "innovar"], "importe": "Hasta 250.000 € (325.000 € si contratas un doctor)", "plazo": {"estado": "cerrada", "hasta": "2026-05-14", "nota": "La de 2026 cerró; 2027 sin anunciar"}, "que_da": "Subvención a fondo perdido del 70 % (hasta 85 % con doctor) para nuevos proyectos basados en tecnología propia.", "requisitos": ["Sociedad mercantil, pequeña empresa innovadora, con negocio basado en desarrollar tecnología", "Constituida entre 6 meses y 3 años antes del cierre del plazo", "Capital social mínimo de 20.000 €, desembolsado", "Presupuesto del proyecto entre 175.000 y 750.000 €"], "ojo": "No basta con ser una empresa de servicios: la tecnología propia tiene que ser el centro del negocio.", "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-B-2026-10827", "comprobado": "2026-12-22"},
+{"id": "ico-empresas-emprendedores", "nombre": "Línea ICO Empresas y Emprendedores", "organismo": "Instituto de Crédito Oficial (ICO)", "ambito": "estatal", "tipo": "prestamo", "para": ["idea", "autonomo", "startup", "pyme"], "temas": ["empezar", "crecer"], "importe": "Hasta el 100 % de la necesidad de financiación", "plazo": {"estado": "abierta", "hasta": null, "nota": "Línea de 2026; la web no detalla aún la de 2027"}, "que_da": "Préstamo a devolver en hasta 20 años, con hasta 3 sin pagar capital, que se pide en bancos y cajas.", "requisitos": ["Autónomos, empresas y otras entidades que desarrollen su actividad en España", "Particulares y comunidades de propietarios, para rehabilitar o reformar viviendas y edificios", "Se solicita directamente en una entidad de crédito colaboradora"], "ojo": "No lo concede el ICO: el banco decide si te lo da.", "url": "https://www.ico.es/web/guest/ico-empresas-y-emprendedores", "comprobado": "2026-12-22"},
+{"id": "icex-next", "nombre": "ICEX Next: apoyo para empezar a exportar", "organismo": "ICEX España Exportación e Inversiones", "ambito": "estatal", "tipo": "subvencion", "para": ["startup", "pyme"], "temas": ["exportar"], "importe": "Hasta 24.000 € en dos años (60 % del gasto)", "plazo": {"estado": "cerrada", "hasta": "2026-10-30", "nota": "La convocatoria de 2026 está cerrada"}, "que_da": "Asesoramiento personalizado y ayuda para ejecutar un plan de negocio internacional.", "requisitos": ["Pyme con producto o servicio propio y marca propia", "Facturar más de 300.000 € (no se exige a jóvenes empresas tecnológicas)", "No ser filial de una empresa extranjera"], "ojo": "Tener marca propia es obligatorio, no basta con querer exportar.", "url": "https://www.icex.es/es/servicios/consultoria-estrategica/pymes/icex-next/el-programa", "comprobado": "2026-12-22"},
+{"id": "oepm-reduccion-tasas", "nombre": "Descuento en tasas de patentes para emprendedores", "organismo": "Oficina Española de Patentes y Marcas (OEPM)", "ambito": "estatal", "tipo": "subvencion", "para": ["autonomo", "startup", "pyme"], "temas": ["innovar", "marca"], "importe": "50 % de determinadas tasas", "plazo": {"estado": "permanente", "hasta": null, "nota": "Se pide junto con la solicitud de patente"}, "que_da": "Paga la mitad en tasas de solicitud, informe, examen y algunas anualidades de patentes y modelos de utilidad.", "requisitos": ["Persona física o pyme con actividad económica", "Pedir la reducción y acreditar la condición de emprendedor"], "ojo": "No se aplica a marcas ni a nombres comerciales: solo patentes y modelos de utilidad.", "url": "https://www.oepm.es/es/sobre-OEPM/servicios-al-ciudadano/ayudas-y-subvenciones/ayudas-estatales/", "comprobado": "2026-12-22"},
+{"id": "certificados-ahorro-energetico", "nombre": "Certificados de Ahorro Energético (CAE): cobrar por ahorrar", "organismo": "Ministerio para la Transición Ecológica", "ambito": "estatal", "tipo": "servicio", "para": ["autonomo", "pyme"], "temas": ["energia"], "importe": "Según el ahorro certificado y el precio pactado", "plazo": {"estado": "permanente", "hasta": null, "nota": "Sistema estable, sin convocatoria"}, "que_da": "Si inviertes en ahorrar energía, puedes ceder ese ahorro a una compañía obligada a cambio de una contraprestación.", "requisitos": ["Actuación ejecutada desde el 26 de enero de 2023", "Ahorro comprobado por un verificador acreditado"], "ojo": "No puedes emitir tú el certificado: solo comercializadoras obligadas o entidades autorizadas.", "url": "https://www.miteco.gob.es/es/energia/eficiencia/cae.html", "comprobado": "2026-12-22"},
+{"id": "eic-accelerator", "nombre": "EIC Accelerator (subvención e inversión para innovación)", "organismo": "Consejo Europeo de Innovación (Comisión Europea)", "ambito": "europa", "tipo": "capital", "para": ["idea", "startup", "pyme"], "temas": ["innovar", "crecer"], "importe": "Subvención hasta 2,5 M€ e inversión de 1 a 10 M€", "plazo": {"estado": "permanente", "hasta": null, "nota": "Propuesta corta siempre; cortes 20-ene, 17-mar, 1-sep y 4-nov 2027"}, "que_da": "Dinero a fondo perdido y capital para llevar al mercado innovaciones con potencial de gran crecimiento.", "requisitos": ["Pyme de la UE o país asociado, o persona que quiera crearla", "Superar primero una propuesta corta con presentación y vídeo", "Tecnología en fase ya demostrada en entorno relevante"], "ojo": "La propuesta corta es solo el primer filtro; la completa se presenta en fechas de corte concretas.", "url": "https://eic.ec.europa.eu/eic-funding-opportunities/eic-accelerator_en", "comprobado": "2026-12-22"},
+{"id": "eurostars", "nombre": "Eurostars: proyectos internacionales de I+D para pymes", "organismo": "Eureka y Comisión Europea", "ambito": "europa", "tipo": "subvencion", "para": ["startup", "pyme"], "temas": ["innovar", "exportar"], "importe": "Lo fija el organismo de cada país", "plazo": {"estado": "abierta", "hasta": "2027-03-04", "nota": "Convocatoria 12: del 17-12-2026 al 04-03-2027, 14:00 de Bruselas"}, "que_da": "Financiación pública para desarrollar productos o servicios junto a socios de otros países.", "requisitos": ["Lidera una pyme innovadora de un país Eurostars", "Al menos dos entidades independientes de dos países", "Proyecto civil de 36 meses como máximo", "Las pymes deben tener al menos el 50 % del presupuesto"], "ojo": "Cada país paga a sus socios con sus propias reglas: consulta antes con el CDTI si tu empresa es financiable.", "url": "https://www.eurekanetwork.org/programmes-and-calls/eurostars/eurostars-call-12-for-projects-deadline-march-2027/", "comprobado": "2026-12-22"},
+{"id": "sme-fund-marcas", "nombre": "Fondo para Pymes: bonos para marcas, diseños y patentes", "organismo": "EUIPO (oficina europea), con la OEPM en España", "ambito": "europa", "tipo": "subvencion", "para": ["autonomo", "startup", "pyme"], "temas": ["marca", "innovar"], "importe": "Marcas y diseños: 75 % (50 % fuera UE), máx. 700 €", "plazo": {"estado": "cerrada", "hasta": "2026-12-04", "nota": "La edición 2026 cerró el 4-12-2026; EUIPO prepara la de 2027"}, "que_da": "Reembolso de parte de las tasas al registrar marcas, diseños o patentes.", "requisitos": ["Ser pyme de la Unión Europea", "El bono cubre tasas oficiales de las actividades elegidas"], "ojo": "Los fondos son limitados y se agotan; vigila la edición siguiente antes de registrar.", "url": "https://www.oepm.es/es/zona-pyme/lo-que-necesitas-saber/como-conseguir-ayudas-y-subvenciones/Fondo_de_ayudas_SME_Fund/", "comprobado": "2026-12-22"},
+{"id": "erasmus-jovenes-emprendedores", "nombre": "Erasmus para Jóvenes Emprendedores", "organismo": "Comisión Europea", "ambito": "europa", "tipo": "subvencion", "para": ["idea", "autonomo", "startup"], "temas": ["empezar", "exportar"], "importe": "De 600 a 1.200 € al mes según el país de destino", "plazo": {"estado": "abierta", "hasta": null, "nota": "Inscripción online; no se publica fecha límite"}, "que_da": "Estancia de 1 a 6 meses en otro país aprendiendo junto a un empresario con experiencia.", "requisitos": ["Mayor de 18 años y residente en un país participante", "Querer emprender o llevar menos de 3 años con el negocio", "Presentar CV, carta de motivación y plan de negocio"], "ojo": "La ayuda es para viaje y manutención y puede no cubrirlo todo; no es un empleo ni unas prácticas.", "url": "https://europa.eu/youreurope/business/running-business/start-ups/erasmus-young-entrepreneurs/index_en.htm", "comprobado": "2026-12-22"},
+{"id": "investeu", "nombre": "InvestEU: financiación con garantía europea", "organismo": "Comisión Europea y Grupo del Banco Europeo de Inversiones", "ambito": "europa", "tipo": "prestamo", "para": ["autonomo", "startup", "pyme"], "temas": ["crecer", "innovar"], "importe": "Lo fija cada banco o fondo colaborador", "plazo": {"estado": "permanente", "hasta": null, "nota": "Se pide a las entidades colaboradoras"}, "que_da": "La UE avala parte del riesgo para que bancos y fondos financien a empresas viables.", "requisitos": ["Persona o empresa establecida en la UE o país admitido", "Proyecto económicamente viable según la entidad"], "ojo": "No se solicita a la Comisión: pregunta en la entidad colaboradora, que decide.", "url": "https://investeu.europa.eu/investeu-programme/investeu-fund/how-get-financing_en", "comprobado": "2026-12-22"},
+{"id": "enterprise-europe-network", "nombre": "Enterprise Europe Network: asesoramiento para crecer fuera", "organismo": "Comisión Europea", "ambito": "europa", "tipo": "servicio", "para": ["autonomo", "startup", "pyme"], "temas": ["exportar", "innovar", "crecer"], "importe": "Asesoramiento gratuito", "plazo": {"estado": "permanente", "hasta": null, "nota": "Contacta con el punto de tu región"}, "que_da": "Expertos locales que te orientan sobre mercados europeos y te ayudan a encontrar socios en otros países.", "requisitos": ["Ser una empresa pequeña o mediana con interés internacional"], "ojo": "No reparte dinero: es acompañamiento y búsqueda de contactos.", "url": "https://een.ec.europa.eu/about-enterprise-europe-network", "comprobado": "2026-12-22"},
+{"id": "edih-centros-digitales", "nombre": "Centros europeos de innovación digital (Europa Digital)", "organismo": "Comisión Europea (programa Europa Digital)", "ambito": "europa", "tipo": "servicio", "para": ["startup", "pyme"], "temas": ["digitalizar", "innovar"], "importe": "Servicios; la ficha no publica precio ni cuantía", "plazo": {"estado": "permanente", "hasta": null, "nota": "Contacta con el centro más cercano"}, "que_da": "Centros regionales que te dejan probar tecnología antes de invertir y ofrecen formación y orientación sobre financiación.", "requisitos": ["Empresa que quiera mejorar procesos, productos o servicios con tecnología"], "ojo": "Cada centro tiene su propia cartera: pregunta qué ofrece y si tiene coste.", "url": "https://digital-strategy.ec.europa.eu/en/activities/edihs", "comprobado": "2026-12-22"},
+{"id": "eurohpc-fabricas-ia", "nombre": "Cómputo gratis para IA en las Fábricas de IA europeas", "organismo": "EuroHPC (empresa común europea de supercomputación)", "ambito": "europa", "tipo": "creditos", "para": ["startup", "pyme"], "temas": ["innovar", "digitalizar"], "importe": "Acceso gratuito a supercomputación para innovar", "plazo": {"estado": "permanente", "hasta": null, "nota": "Modo de iniciación: se solicita en cualquier momento"}, "que_da": "Horas de supercomputador y apoyo técnico para probar o entrenar modelos de inteligencia artificial.", "requisitos": ["Pyme o startup europea de inteligencia artificial", "Enviar una solicitud breve que justifique el proyecto"], "ojo": "El modo de iniciación da pocos recursos y solo por 1, 2 o 3 meses.", "url": "https://www.eurohpc-ju.europa.eu/ai-factories/ai-factories-access-modes/playground-access-ai-factories_en", "comprobado": "2026-12-22"},
+{"id": "icf-avalis-catalunya", "nombre": "Préstamo ICF Avalis para pymes y autónomos", "organismo": "Institut Català de Finances (ICF)", "ambito": "cataluna", "tipo": "prestamo", "para": ["autonomo", "startup", "pyme"], "temas": ["empezar", "crecer"], "importe": "De 25.000 a 250.000 €", "plazo": {"estado": "cerrada", "hasta": null, "nota": "El ICF indica que el plazo para solicitarlo ha finalizado"}, "que_da": "Préstamo con aval incluido, a 5 años para liquidez o 10 para inversión, al euríbor a 12 meses más 1,50 %.", "requisitos": ["Pyme o autónomo con sede social u operativa en Cataluña", "Destinado a inversión o circulante"], "ojo": "El aval tiene una comisión anual aparte del interés: 1,95 % por debajo de 100.000 € y 1,60 % por encima.", "url": "https://www.icf.cat/es/prestecs/pimes/icf-avalis-pimes-autonoms", "comprobado": "2026-12-22"},
+{"id": "barcelona-bcredits", "nombre": "B-Crèdits: préstamo avalado para autónomos de Barcelona", "organismo": "Barcelona Activa (Ayuntamiento de Barcelona)", "ambito": "cataluna", "tipo": "prestamo", "para": ["autonomo", "pyme"], "temas": ["empezar", "crecer", "contratar"], "importe": "25.000 € al 3 %", "plazo": {"estado": "abierta", "hasta": "2027-06-30", "nota": "Hasta el 30-06-2027 o hasta agotar fondos"}, "que_da": "Préstamo del ICF con aval, y una subvención municipal que cubre buena parte del coste del aval.", "requisitos": ["Autónomo o microempresa de la ciudad de Barcelona", "Formalizar el préstamo antes de pedir la subvención"], "ojo": "La subvención no es automática: se pide aparte y se revisa por orden de entrada.", "url": "https://empreses.barcelonactiva.cat/ca/bcredits", "comprobado": "2026-12-22"},
+{"id": "madrid-tarifa-cero", "nombre": "Tarifa Cero para autónomos de la Comunidad de Madrid", "organismo": "Comunidad de Madrid", "ambito": "madrid", "tipo": "cuota", "para": ["autonomo"], "temas": ["empezar"], "importe": "Devuelve la cuota reducida y su recargo de pensiones", "plazo": {"estado": "permanente", "hasta": null, "nota": "3 meses tras cada periodo de 12 meses de rebaja"}, "que_da": "Te reembolsa las cuotas reducidas o bonificadas de autónomo que ya has pagado.", "requisitos": ["Haber disfrutado de la cuota reducida u otro incentivo de autónomos", "Actividad con domicilio en la Comunidad de Madrid", "Estar al corriente con Hacienda, la Comunidad y la Seguridad Social"], "ojo": "Primero pagas y luego pides el reembolso; si pasan los 3 meses, pierdes ese periodo.", "url": "https://sede.comunidad.madrid/ayudas-becas-subvenciones/ayudas-tarifa-cero", "comprobado": "2026-12-22"},
+{"id": "madrid-nuevos-autonomos-2027", "nombre": "Ayuda a nuevos autónomos de la Comunidad de Madrid 2027", "organismo": "Comunidad de Madrid", "ambito": "madrid", "tipo": "subvencion", "para": ["idea", "autonomo"], "temas": ["empezar"], "importe": "Hasta 6.200 € según circunstancias", "plazo": {"estado": "prevista", "hasta": null, "nota": "Aprobada para altas de 2027; 3 meses desde el inicio"}, "que_da": "Ayuda para gastos de arranque como notaría, seguro, suministros, web o licencias informáticas.", "requisitos": ["Estar en desempleo al darte de alta como autónomo o mutualista", "Mantener la actividad al menos 2 años"], "ojo": "Solo hay 3 meses desde el alta para pedirla.", "url": "https://www.comunidad.madrid/noticias/2026/11/04/comunidad-madrid-invierte-3-millones-euros-ayudas-directas-nuevos-autonomos-pongan-marcha-proyectos-2027", "comprobado": "2026-12-22"},
+{"id": "ivf-pyme-inversion", "nombre": "IVF Pyme Inversión: préstamo bonificado", "organismo": "Instituto Valenciano de Finanzas (IVF)", "ambito": "valencia", "tipo": "prestamo", "para": ["startup", "pyme"], "temas": ["crecer", "energia"], "importe": "De 200.000 a 2 M€ al 1,75 % fijo", "plazo": {"estado": "abierta", "hasta": "2026-12-31", "nota": "Hasta el 31-12-2026 o hasta agotar el presupuesto"}, "que_da": "Préstamo a 4-10 años, con hasta 3 sin pagar capital, para invertir en activos fijos.", "requisitos": ["Pyme con establecimiento en la Comunitat Valenciana (o que vaya a abrirlo)", "2 años de antigüedad y un empleado, salvo proyectos de nueva sociedad en la Comunitat", "Sin impagos registrados ni fondos propios negativos"], "ojo": "El importe mínimo es de 200.000 €, fuera del alcance de la mayoría de proyectos pequeños.", "url": "https://prestamos.ivf.es/prestamos/linea-bonificada-ivf-pyme-inversion-2026", "comprobado": "2026-12-22"},
+{"id": "andalucia-cuota-cero", "nombre": "Cuota cero para autónomos en Andalucía", "organismo": "Junta de Andalucía", "ambito": "andalucia", "tipo": "cuota", "para": ["autonomo"], "temas": ["empezar"], "importe": "Subvenciona la cuota reducida de autónomos", "plazo": {"estado": "cerrada", "hasta": "2026-09-30", "nota": "Plazo cerrado; sin nueva convocatoria confirmada"}, "que_da": "Subvención para recuperar las cuotas reducidas de autónomo ya pagadas.", "requisitos": ["Estar de alta en autónomos y desarrollar la actividad en Andalucía", "Haber estado acogido a la cuota reducida por inicio de actividad", "Haber completado los 12 meses del periodo que se quiere subvencionar"], "ojo": "El plazo de la convocatoria abierta desde 2024 terminó el 30 de septiembre de 2026.", "url": "https://www.juntadeandalucia.es/organismos/empleoempresaytrabajoautonomo/areas/trabajo-autonomo/fomento-trabajo-autonomo/paginas/subv-fomento-cuota-cero.html", "comprobado": "2026-12-22"},
+{"id": "euskadi-ekintzaile", "nombre": "Ekintzaile: apoyo al emprendimiento innovador en Euskadi", "organismo": "SPRI (Agencia Vasca de Desarrollo Empresarial)", "ambito": "pais-vasco", "tipo": "subvencion", "para": ["idea", "startup"], "temas": ["empezar", "innovar"], "importe": "Hasta 30.000 € a fondo perdido", "plazo": {"estado": "cerrada", "hasta": "2026-12-11", "nota": "La convocatoria de 2026 está cerrada"}, "que_da": "Subvención y acompañamiento de un centro de empresas para madurar una idea y ponerla en marcha.", "requisitos": ["Persona empadronada en Euskadi o empresa creada desde 2024 con centro allí", "Proyecto innovador, tecnológico o industrial", "Tutela de un centro de empresas e innovación (BIC)"], "ojo": "Sin un BIC que tutele el proyecto no se puede optar.", "url": "https://euskadi.eus/web01-bopv/es/p43aBOPVWebWar/VerParalelo.do?cd2026001174=", "comprobado": "2026-12-22"},
+{"id": "galicia-igape-prestamos", "nombre": "Préstamos directos del Igape para empresas en Galicia", "organismo": "Instituto Galego de Promoción Económica (Igape)", "ambito": "galicia", "tipo": "prestamo", "para": ["startup", "pyme"], "temas": ["crecer"], "importe": "Hasta 5 M€; el mínimo depende de la modalidad", "plazo": {"estado": "cerrada", "hasta": "2026-12-01", "nota": "La convocatoria 2026-2027 figura con el plazo cerrado"}, "que_da": "Préstamos de la agencia gallega para financiar proyectos empresariales en Galicia.", "requisitos": ["Iniciativa en un centro de trabajo situado en Galicia", "Cumplir las condiciones de la modalidad de préstamo elegida"], "ojo": "Los mínimos son altos: desde 75.000 € o más según la modalidad.", "url": "https://sede.xunta.gal/detalle-procedemento?langId=es_ES&codtram=IG408B", "comprobado": "2026-12-22"}
+]</script>
+<script>
+"use strict";
+const DATOS = JSON.parse(document.getElementById("datos").textContent);
+const SOY = [["", "Cualquiera"], ["idea", "Tengo una idea"], ["autonomo", "Autónomo"], ["startup", "Startup"], ["pyme", "Pyme"]];
+const DONDE = [["", "Toda España"], ["andalucia", "Andalucía"], ["aragon", "Aragón"], ["asturias", "Asturias"], ["baleares", "Baleares"],
+  ["canarias", "Canarias"], ["cantabria", "Cantabria"], ["castilla-la-mancha", "Castilla-La Mancha"], ["castilla-y-leon", "Castilla y León"],
+  ["cataluna", "Cataluña"], ["valencia", "Comunitat Valenciana"], ["extremadura", "Extremadura"], ["galicia", "Galicia"], ["madrid", "Madrid"],
+  ["murcia", "Murcia"], ["navarra", "Navarra"], ["pais-vasco", "País Vasco"], ["rioja", "La Rioja"], ["ceuta", "Ceuta"], ["melilla", "Melilla"]];
+const TEMA = [["", "Lo que sea"], ["empezar", "Empezar"], ["crecer", "Crecer"], ["innovar", "Innovar"], ["digitalizar", "Digitalizar"],
+  ["contratar", "Contratar"], ["exportar", "Exportar"], ["energia", "Ahorrar energía"], ["marca", "Proteger mi marca"]];
+const DE = [["", "España y Europa"], ["espana", "Solo España"], ["europa", "Solo Europa"]];
+const TIPO = { subvencion: "Subvención", prestamo: "Préstamo", fiscal: "Ventaja fiscal", cuota: "Cuota reducida", capital: "Inversión", servicio: "Servicio", creditos: "Créditos" };
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const $ = (id) => document.getElementById(id);
+const E = { soy: "", donde: "", tema: "", de: "", guardadas: [], solo: false, abierta: "" };
+const ahora = new Date();
+const HOY = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
+const dias = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const fecha = (f) => { const [a, m, d] = f.split("-").map(Number); return `${d} de ${MESES[m - 1]} de ${a}`; };
+const nombre = (lista, id) => (lista.find((x) => x[0] === id) || ["", ""])[1];
+function el(tag, props, ...hijos) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  n.append(...hijos.filter((x) => x !== null));
+  return n;
+}
+let quitarAviso;
+const decir = (t) => { clearTimeout(quitarAviso); $("estado").textContent = t; quitarAviso = setTimeout(() => { $("estado").textContent = ""; }, 8000); };
+
+// El plazo se mira con la fecha de hoy: una convocatoria que ya venció no sale como abierta.
+function plazo(d) {
+  const p = d.plazo;
+  if (p.estado === "permanente") return ["si", "Todo el año", 1];
+  if (p.estado === "prevista" && p.hasta && p.hasta < HOY) return ["", "Confirma si ya abrió", 3];
+  if (p.estado === "prevista") return ["", p.hasta ? `Prevista: ${fecha(p.hasta)}` : "Prevista, sin fecha", 3];
+  if (p.estado === "cerrada" || (p.hasta && p.hasta < HOY)) return ["", "Cerrada", 4];
+  if (!p.hasta) return ["", "Sin fecha de cierre publicada", 2];
+  const n = dias(HOY, p.hasta);
+  return n <= 30 ? ["pronto", n === 0 ? "Cierra hoy" : `Cierra en ${n} ${n === 1 ? "día" : "días"}`, 0] : ["si", `Hasta el ${fecha(p.hasta)}`, 1];
+}
+const autonomica = (d) => d.ambito !== "estatal" && d.ambito !== "europa";
+function visibles() {
+  return DATOS.filter((d) => (!E.solo || E.guardadas.includes(d.id))
+    && (!E.soy || d.para.includes(E.soy)) && (!E.tema || d.temas.includes(E.tema))
+    && (!E.donde || !autonomica(d) || d.ambito === E.donde)
+    && (!E.de || (E.de === "europa") === (d.ambito === "europa")))
+    .sort((a, b) => plazo(a)[2] - plazo(b)[2] || autonomica(b) - autonomica(a) || a.nombre.localeCompare(b.nombre, "es"));
+}
+// Hasta leer lo guardado no se escribe nada: si no, un corte al abrir borraría las ayudas guardadas.
+let espera, leido = false;
+function guardar() {
+  if (!leido) return;
+  clearTimeout(espera);
+  espera = setTimeout(() => {
+    if (!leido) return;
+    const { soy, donde, tema, de, guardadas } = E;
+    bandeja.guardar({ soy, donde, tema, de, guardadas }).catch(() => decir("No se pudo guardar tu elección."));
+  }, 300);
+}
+function perfil() {
+  return [E.soy === "idea" ? "tengo una idea y todavía no he empezado" : E.soy ? `soy ${E.soy === "autonomo" ? "autónomo" : `una ${E.soy}`}` : "",
+    E.donde ? `estoy en ${nombre(DONDE, E.donde)}` : "estoy en España",
+    E.tema ? `lo quiero para: ${nombre(TEMA, E.tema).toLowerCase()}` : ""].filter(Boolean).join(", ");
+}
+function proponer(texto) {
+  bandeja.proponer(texto).then(() => decir("Mensaje listo. Pulsa «Ver mensaje», arriba: lo lees y lo envías tú."))
+    .catch((e) => decir(e.message === "sin_permiso" ? "Este plugin no tiene permiso para proponerte mensajes." : "No se pudo preparar el mensaje. Prueba otra vez."));
+}
+const REGLAS = "Usa solo páginas oficiales y dame el enlace de cada una. Si un dato no lo dice la fuente, dilo. No presentes ni envíes nada en mi nombre.";
+function buscarHoy() {
+  const fuentes = E.de === "europa" ? "el portal de financiación de la UE (Funding & Tenders)" : E.de === "espana"
+    ? "la Base de Datos Nacional de Subvenciones (infosubvenciones.es) y el boletín de mi comunidad"
+    : "la Base de Datos Nacional de Subvenciones (infosubvenciones.es), el boletín de mi comunidad y el portal de financiación de la UE (Funding & Tenders)";
+  proponer(`Busca las ayudas y la financiación que hay abiertas hoy para mí: ${perfil()}.\n\nMira ${fuentes}. ${REGLAS}\n\nPregúntame antes lo que necesites para saber si encajo. Dame una tabla con nombre, organismo, importe, plazo, requisito que puede dejarme fuera y enlace, ordenada por lo que mejor me encaja.`);
+}
+function encaja(d) {
+  proponer(`¿Me encaja «${d.nombre}», de ${d.organismo}? Mi caso: ${perfil()}.\n\nLee su página oficial, ${d.url}, y comprueba si sigue abierta y si han cambiado el importe o los requisitos. ${REGLAS}\n\nPregúntame lo que falte por saber y dime: sí, no o depende, por qué, y qué papeles tendría que preparar.`);
+}
+function copiar(url, boton) {
+  const t = el("textarea", { "aria-hidden": "true", style: "position:fixed;opacity:0" });
+  t.value = url; document.body.append(t); t.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (_) { /* se copia a mano */ }
+  t.remove(); boton.focus();
+  decir(ok ? "Enlace copiado. Pégalo en tu navegador." : "No se pudo copiar: selecciona el enlace de la ficha.");
+}
+function ficha(d) {
+  const guardada = E.guardadas.includes(d.id);
+  const copia = el("button", { type: "button", onclick: () => copiar(d.url, copia) }, "Copiar enlace oficial");
+  const g = el("button", { type: "button", "aria-pressed": String(guardada), onclick: () => {
+    if (!leido) { decir("Todavía no se puede guardar: falta cargar lo que ya tenías."); return; }
+    E.guardadas = guardada ? E.guardadas.filter((x) => x !== d.id) : [...E.guardadas, d.id];
+    guardar(); pintar(`g-${d.id}`);
+  }, "data-foco": `g-${d.id}` }, guardada ? "Guardada" : "Guardar");
+  return el("div", { class: "ficha" },
+    el("h2", {}, "Qué da"), el("p", {}, d.que_da),
+    el("h2", {}, "Quién puede"), el("ul", {}, ...d.requisitos.map((r) => el("li", {}, r))),
+    d.ojo ? el("h2", {}, "Ojo con esto") : null, d.ojo ? el("p", {}, d.ojo) : null,
+    d.plazo.nota ? el("h2", {}, "Plazo") : null, d.plazo.nota ? el("p", {}, d.plazo.nota) : null,
+    el("h2", {}, `Página oficial · comprobada el ${fecha(d.comprobado)}`), el("p", { class: "enlace" }, d.url),
+    el("div", { class: "acc" }, el("button", { type: "button", onclick: () => encaja(d) }, "Preguntar a Claude si me encaja"), copia, g));
+}
+function pintar(foco) {
+  const lista = visibles();
+  $("cuantas").textContent = `${lista.length} ${lista.length === 1 ? "resultado" : "resultados"}`;
+  $("guardadas").setAttribute("aria-pressed", String(E.solo));
+  $("guardadas").textContent = `Solo guardadas (${DATOS.filter((d) => E.guardadas.includes(d.id)).length})`;
+  $("lista").replaceChildren(...lista.map((d) => {
+    const [clase, texto] = plazo(d), abierta = E.abierta === d.id;
+    return el("li", { class: "item" },
+      el("button", { class: "fila", type: "button", "aria-expanded": String(abierta), "data-foco": d.id, onclick: () => { E.abierta = abierta ? "" : d.id; pintar(d.id); } },
+        el("span", {}, el("b", {}, d.nombre), el("small", {}, [TIPO[d.tipo], d.organismo, autonomica(d) ? nombre(DONDE, d.ambito) : ""].filter(Boolean).join(" · "))),
+        el("span", { class: "importe" }, d.importe),
+        el("span", { class: `plazo ${clase}` }, el("i", { "aria-hidden": "true" }), texto),
+        el("span", { class: "galon", "aria-hidden": "true" }, "›")),
+      abierta ? ficha(d) : null);
+  }));
+  const sinPropias = E.donde && E.de !== "europa" && !DATOS.some((d) => d.ambito === E.donde);
+  $("falta").hidden = lista.length > 0 && !sinPropias;
+  $("falta").textContent = !lista.length ? (E.solo ? "No tienes ninguna guardada con estos filtros." : "Nada con estos filtros. Quita alguno, o pulsa «Buscar convocatorias de hoy» y que lo busque Claude.")
+    : `Aquí no están las ayudas propias de ${nombre(DONDE, E.donde)}. Con «Buscar convocatorias de hoy» las busca Claude.`;
+  if (foco) { const n = document.querySelector(`[data-foco="${foco}"]`); (n || $("guardadas")).focus({ preventScroll: true }); }
+}
+for (const [id, opciones] of [["soy", SOY], ["donde", DONDE], ["tema", TEMA], ["de", DE]]) {
+  $(id).append(...opciones.map(([v, t]) => el("option", { value: v }, t)));
+  $(id).addEventListener("change", (ev) => { E[id] = ev.target.value; guardar(); pintar(); });
+}
+$("guardadas").addEventListener("click", () => { E.solo = !E.solo; pintar(); });
+$("hoy").addEventListener("click", buscarHoy);
+const fechas = DATOS.map((d) => d.comprobado).sort(), primera = fechas[0], ultima = fechas[fechas.length - 1];
+if (ultima) {
+  const viejo = dias(primera, HOY) > 60;
+  $("pie").textContent = `Datos comprobados ${primera === ultima ? `el ${fecha(ultima)}` : `entre el ${fecha(primera)} y el ${fecha(ultima)}`} en páginas oficiales${viejo ? ": alguno hace más de dos meses, confirma los plazos" : ""}. No es asesoramiento ni una web oficial: mira la página del organismo antes de pedir nada.`;
+}
+pintar();
+const CONTROLES = ["soy", "donde", "tema", "de", "guardadas"];
+function leer() {
+  for (const id of CONTROLES) $(id).disabled = true;
+  $("sinleer").hidden = true;
+  bandeja.leer().then((g) => {
+    g = g && typeof g === "object" ? g : {};
+    for (const id of ["soy", "donde", "tema", "de"]) if (typeof g[id] === "string" && [...$(id).options].some((o) => o.value === g[id])) { E[id] = g[id]; $(id).value = g[id]; }
+    if (Array.isArray(g.guardadas)) E.guardadas = g.guardadas.filter((x) => typeof x === "string");
+    leido = true;
+  }).catch(() => { $("sinleer").hidden = false; }).finally(() => { for (const id of CONTROLES) $(id).disabled = false; pintar(); });
+}
+$("releer").addEventListener("click", leer);
+leer();
+</script>
+</body>
+</html>

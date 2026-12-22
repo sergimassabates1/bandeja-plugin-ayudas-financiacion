@@ -1,0 +1,10 @@
+{
+  "formato": 1,
+  "id": "ayudas-financiacion",
+  "nombre": "Caza Ayudas",
+  "descripcion": "Dinero público para tu proyecto, en España y Europa.",
+  "version": "1.1.0",
+  "autor": "Sergi Mas Sabatés",
+  "licencia": "MIT",
+  "permisos": ["chat.proponer"]
+}
